@@ -20,9 +20,23 @@ PR 템플릿은 `~/.claude/commands/git-workflow/PR-TEMPLATE.md` 참조.
 
 ## Workflow
 
+### 0. Repository Verification (CRITICAL)
+
+```bash
+# Verify target repo before PR operations
+REMOTE_URL=$(git remote get-url origin 2>/dev/null)
+echo "Target repository: $REMOTE_URL"
+
+# WARNING: If remote points to cc-initializer, STOP!
+if echo "$REMOTE_URL" | grep -q "cc-initializer"; then
+    echo "WARNING: Remote points to cc-initializer framework!"
+    echo "Fix: git remote set-url origin <your-project-repo-url>"
+fi
+```
+
 ### 1. PR 준비 분석
 
-```powershell
+```bash
 # 현재 브랜치 확인
 git branch --show-current
 
@@ -36,27 +50,31 @@ git log main..HEAD --pretty=format:"%s"
 
 ### 2. 관련 문서 찾기
 
-```powershell
+```bash
 # 브랜치명에서 기능명 추출
-$Branch = git branch --show-current
-$Feature = $Branch -replace "feature/", "" -replace "fix/", "" -replace "hotfix/", ""
+BRANCH=$(git branch --show-current)
+FEATURE=$(echo $BRANCH | sed 's/feature\///' | sed 's/fix\///' | sed 's/hotfix\///')
 
 # 관련 문서 검색
-Get-ChildItem "docs/prd/$Feature*.md" -ErrorAction SilentlyContinue
-Get-ChildItem "docs/tech-specs/$Feature*.md" -ErrorAction SilentlyContinue
-Get-ChildItem "docs/progress/$Feature*.md" -ErrorAction SilentlyContinue
+ls docs/prd/${FEATURE}*.md 2>/dev/null
+ls docs/tech-specs/${FEATURE}*.md 2>/dev/null
+ls docs/progress/${FEATURE}*.md 2>/dev/null
 ```
 
 ### 3. PR 생성
 
-```powershell
-$body = @"
+```bash
+gh pr create \
+  --base main \
+  --title "<type>(<scope>): <description>" \
+  --body "$(cat <<'EOF'
 ## Summary
 -
 
 ## Type of Change
 - [ ] feat: 새로운 기능
 - [ ] fix: 버그 수정
+...
 
 ## Related Documents
 - PRD:
@@ -66,10 +84,9 @@ $body = @"
 ## Test Plan
 - [ ] 테스트 통과
 
-Generated with [Claude Code](https://claude.com/claude-code)
-"@
-
-gh pr create --base main --title "<type>(<scope>): <description>" --body $body
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+EOF
+)"
 ```
 
 ## PR Title Convention
